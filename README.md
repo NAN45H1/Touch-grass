@@ -2,7 +2,7 @@
 
 A KDE Plasma 6 desktop: a floating taskbar, a dynamic island, desktop widgets, soft window animations and a green theme with a day and a night. Take all of it, or only the parts you like.
 
-![The whole desktop: island, widgets, bar and grass](pictures/desktop.jpg)
+![The whole desktop: island, widgets, bar and grass](pictures/desktop.webp)
 
 | Folder | What it is | Needs |
 | --- | --- | --- |
