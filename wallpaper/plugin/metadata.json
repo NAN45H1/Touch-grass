@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Description": "Plays a video or shows a picture, and rests when nobody sees it",
+        "Icon": "preferences-desktop-wallpaper",
+        "Id": "touchgrass.wallpaper",
+        "License": "MIT",
+        "Name": "Wallpapers",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

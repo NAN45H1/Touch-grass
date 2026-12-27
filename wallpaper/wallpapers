@@ -1,0 +1,138 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: MIT
+"""wallpapers                  open the app
+wallpapers list | status    what there is and what is on, as JSON
+wallpapers set FILE         show a video or picture
+wallpapers add [FILE...]    copy files into the collection; without a file, choose them in a window
+wallpapers next             the next one in the collection
+wallpapers pause | resume
+wallpapers option covered|battery|sound on|off
+wallpapers dim 0-90         a dark layer, for the night"""
+import hashlib, json, os, shutil, subprocess, sys
+from pathlib import Path
+
+PLUGIN = 'touchgrass.wallpaper'
+HOME = Path.home()
+FOLDER = Path(os.environ.get('WALLPAPERS_FOLDER') or HOME / 'Pictures/Wallpapers')
+CACHE = Path(os.environ.get('XDG_CACHE_HOME') or HOME / '.cache') / 'wallpapers'
+STATE = Path(os.environ.get('XDG_CONFIG_HOME') or HOME / '.config') / 'wallpapers/state.json'
+VIDEOS = {'.mp4', '.webm', '.mkv', '.mov', '.m4v'}
+PICTURES = {'.png', '.jpg', '.jpeg', '.webp', '.avif'}
+OPTIONS = {'covered': 'Covered', 'battery': 'Battery', 'sound': 'Sound'}
+
+
+def plasma(script):
+    r = subprocess.run(['busctl', '--user', '--json=short', 'call', 'org.kde.plasmashell', '/PlasmaShell',
+                        'org.kde.PlasmaShell', 'evaluateScript', 's', script], capture_output=True, text=True, timeout=20)
+    if r.returncode: sys.exit('KDE did not answer: ' + r.stderr.strip())
+    return json.loads(r.stdout)['data'][0]
+
+
+def write(values, switch=False):
+    """Goes to every screen. Only `set` may put this wallpaper type on a desktop."""
+    # shortcut: the same wallpaper on all screens, take a screen's name here when that is wanted
+    plasma(f'''const v = {json.dumps(values)};
+desktops().forEach(d => {{
+    if ({json.dumps(switch)}) d.wallpaperPlugin = "{PLUGIN}";
+    if (d.wallpaperPlugin !== "{PLUGIN}") return;
+    d.currentConfigGroup = ["Wallpaper", "{PLUGIN}", "General"];
+    Object.keys(v).forEach(k => d.writeConfig(k, v[k]));
+    d.reloadConfig();
+}});''')
+
+
+def status():
+    out = plasma(f'''const d = desktops().find(d => d.wallpaperPlugin === "{PLUGIN}");
+if (d) {{ d.currentConfigGroup = ["Wallpaper", "{PLUGIN}", "General"];
+print(JSON.stringify(["Video", "Picture", "Covered", "Battery", "Sound", "Frozen", "Dim"].map(k => String(d.readConfig(k, ""))))); }}''')
+    video, picture, covered, battery, sound, frozen, dim = json.loads(out) if out.strip() else [''] * 7
+    return {'on': bool(out.strip()), 'path': video or picture, 'still': picture, 'covered': covered != 'false',
+            'battery': battery != 'false', 'sound': sound == 'true', 'frozen': frozen == 'true', 'dim': int(dim or 0)}
+
+
+def still(video):
+    """The first frame as a picture, made once."""
+    s = video.stat()
+    out = CACHE / (hashlib.sha1(f'{video}\0{s.st_mtime_ns}\0{s.st_size}'.encode()).hexdigest() + '.png')
+    if not out.exists():
+        CACHE.mkdir(parents=True, exist_ok=True)
+        part = out.with_suffix(f'.{os.getpid()}.part')
+        r = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'file:{video}', '-frames:v', '1', '-c:v', 'png', '-f', 'image2pipe', f'file:{part}'],
+                           stdin=subprocess.DEVNULL, capture_output=True, text=True)
+        if r.returncode or not part.exists() or not part.stat().st_size:
+            part.unlink(missing_ok=True)
+            raise ValueError(f'{video.name} has no video that can be read')
+        part.rename(out)
+    return out
+
+
+def collection():
+    found = []
+    for folder, dirs, files in os.walk(FOLDER):
+        dirs[:] = sorted(d for d in dirs if not d.startswith('.'))
+        here = [Path(folder, f) for f in sorted(files, key=lambda f: Path(f.lower()).stem) if not f.startswith('.')]
+        videos = [f for f in here if f.suffix.lower() in VIDEOS]
+        # Pictures next to a video in a folder of its own are its stills
+        pictures = [] if videos and Path(folder) != FOLDER else [f for f in here if f.suffix.lower() in PICTURES]
+        for f in videos + pictures:
+            try: found.append({'path': str(f), 'name': f.stem.replace('_', ' ').replace('-', ' '), 'video': f in videos, 'still': str(still(f) if f in videos else f)})
+            except (ValueError, OSError) as e: print(e, file=sys.stderr)
+    return sorted(found, key=lambda w: not w['video'])    # What moves comes first
+
+
+def put(file):
+    file = Path(file).expanduser().resolve()
+    kind = file.suffix.lower()
+    if not file.is_file(): sys.exit(f'{file} is not there')
+    if kind not in VIDEOS | PICTURES: sys.exit(f'{file.name} is not a video or picture I know')
+    video = kind in VIDEOS
+    try: picture = str(still(file)) if video else str(file)
+    except ValueError as e: sys.exit(str(e))
+    write({'Video': str(file) if video else '', 'Picture': picture, 'Frozen': False}, switch=True)
+    # The bar and the island take their picture and colours from this file
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    part = STATE.with_suffix('.part')
+    part.write_text(json.dumps({'outputs': [{'primary': True, 'kind': 'video' if video else 'image', 'path': str(file), 'poster': picture}]}))
+    part.replace(STATE)
+
+
+def add(files):
+    if not files:
+        kinds = ' '.join('*' + e for e in sorted(VIDEOS | PICTURES))
+        r = subprocess.run(['kdialog', '--title', 'Add wallpapers', '--multiple', '--separate-output', '--getopenfilename', str(HOME), f'Videos and pictures ({kinds})'],
+                           capture_output=True, text=True)
+        files = r.stdout.splitlines()
+    FOLDER.mkdir(parents=True, exist_ok=True)
+    bad = []
+    for f in map(Path, files):
+        if f.suffix.lower() not in VIDEOS | PICTURES or not f.is_file(): bad.append(f.name); continue
+        if f.resolve().is_relative_to(FOLDER.resolve()): continue
+        to, n = FOLDER / f.name, 2
+        while to.exists(): to, n = FOLDER / f'{f.stem} {n}{f.suffix}', n + 1
+        part = to.with_name(f'.{to.name}.part')
+        shutil.copyfile(f, part)
+        part.rename(to)
+    if bad: sys.exit('Not added: ' + ', '.join(bad))
+
+
+def after(paths, now):
+    return paths[(paths.index(now) + 1) % len(paths)] if now in paths else paths[0]
+
+
+def main(args):
+    match args:
+        case [] | ['open']: os.execvp('qs', ['qs', '-n', '-c', 'wallpapers'])
+        case ['list']: print(json.dumps(collection()))
+        case ['status']: print(json.dumps(status()))
+        case ['set', file]: put(file)
+        case ['add', *files]: add(files)
+        case ['next']:
+            paths = [w['path'] for w in collection()]
+            if paths: put(after(paths, status()['path']))
+        case ['pause' | 'resume' as what]: write({'Frozen': what == 'pause'})
+        case ['option', name, 'on' | 'off' as value] if name in OPTIONS: write({OPTIONS[name]: value == 'on'})
+        case ['dim', n] if n.isdecimal() and int(n) <= 90: write({'Dim': int(n)})
+        case _: sys.exit(__doc__)
+
+
+if __name__ == '__main__': main(sys.argv[1:])

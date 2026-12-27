@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Wallpapers
+Comment=Choose a moving or still wallpaper
+Exec=sh -c "exec \\"\\$HOME/.local/bin/wallpapers\\""
+Icon=preferences-desktop-wallpaper
+Categories=Settings;
+StartupNotify=false

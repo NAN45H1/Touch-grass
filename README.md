@@ -11,6 +11,7 @@ A KDE Plasma 6 desktop: a floating taskbar, a dynamic island, desktop widgets, s
 | [widgets](widgets) | Clock, calendar, music, weather, to-do and more, on the desktop | [Lite Wallpaper](https://github.com/HM-dev3/lite-wallpaper) |
 | [theme](theme) | Colours, lock screen and login screen, for day and night | python3-pil |
 | [effects](effects) | Windows shrink, drop and fade when minimized, and fade when switched to | |
+| [wallpaper](wallpaper) | Moving or still wallpapers that rest when nobody sees them, and an app to choose them. Early version | Quickshell, Qt Multimedia, FFmpeg |
 | [snapshot](snapshot) | Screenshots of a part of the screen, with text recognition and Google Lens | Quickshell |
 
 ## Install
