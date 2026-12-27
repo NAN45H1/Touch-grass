@@ -1,0 +1,17 @@
+[Unit]
+Description=Smooth-style taskbar
+PartOf=graphical-session.target
+After=graphical-session.target
+StartLimitIntervalSec=120
+StartLimitBurst=6
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/qs -n -c smoothbar
+Restart=on-failure
+RestartSec=3s
+TimeoutStopSec=5s
+Slice=session.slice
+
+[Install]
+WantedBy=graphical-session.target

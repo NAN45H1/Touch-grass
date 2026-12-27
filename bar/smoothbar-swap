@@ -1,0 +1,51 @@
+#!/bin/sh
+# smoothbar-swap on: this bar.  off: KDE's own panel, with a button on it that brings this bar back.  toggle: the other one.  keys: only the keys of "on".
+f="${XDG_STATE_HOME:-$HOME/.local/state}/smoothbar/kde-panel"
+want="$1"
+[ "$want" != toggle ] || { if systemctl --user -q is-enabled smoothbar.service; then want=off; else want=on; fi; }
+plasma() { gdbus call --session -d org.kde.plasmashell -o /PlasmaShell -m org.kde.PlasmaShell.evaluateScript "$1"; }
+panels() { plasma 'print("ids=" + panelIds)' | grep -o 'ids=[0-9,]*' | cut -d= -f2; }
+accel() { gdbus call --session -d org.kde.kglobalaccel -o /kglobalaccel -m "org.kde.KGlobalAccel.$@" > /dev/null; }
+ours="['smoothbar-start.desktop', '_launch', 'Smoothbar Start', 'Smoothbar Start']"
+kdes="['plasmashell', 'activate application launcher', 'plasmashell', 'Activate Application Launcher']"
+next="['smoothbar-next.desktop', '_launch', 'Smoothbar Next Window', 'Smoothbar Next Window']"
+back="['smoothbar-back.desktop', '_launch', 'Smoothbar Previous Window', 'Smoothbar Previous Window']"
+knext="['kwin', 'Walk Through Windows', 'KWin', 'Walk Through Windows']"
+kback="['kwin', 'Walk Through Windows (Reverse)', 'KWin', 'Walk Through Windows (Reverse)']"
+clips="['smoothbar-clips.desktop', '_launch', 'Smoothbar Clipboard', 'Smoothbar Clipboard']"
+notes="['smoothbar-notes.desktop', '_launch', 'Smoothbar Notifications', 'Smoothbar Notifications']"
+mixer="['smoothbar-mixer.desktop', '_launch', 'Smoothbar Sound', 'Smoothbar Sound']"
+kclips="['plasmashell', 'show-on-mouse-pos', 'plasmashell', 'Show Clipboard Items at Mouse Position']"
+key() { echo "([$(($1)), 0, 0, 0],)"; }
+meta=$(key 0x01000022); altf1=$(key 0x09000030); none=$(key 0); space=$(key 0x10000020)
+alttab=$(key 0x09000001); altback=$(key 0x0b000001); metatab=$(key 0x11000001); metaback=$(key 0x13000001)
+metav=$(key 0x10000056); metan=$(key 0x1000004e); metactrlv=$(key 0x14000056)
+# 6: set the keys and use them at once; with 4 a newly added entry works only after the next login
+give() { accel doRegister "$1"; accel setShortcutKeys "$1" "[$2]" 6; }
+# Meta+Tab stays with KDE's own window switcher
+keys_kde() { give "$ours" "$none"; give "$next" "$none"; give "$back" "$none"; give "$kdes" "$meta, $altf1"; give "$knext" "$metatab, $alttab"; give "$kback" "$metaback, $altback"; give "$clips" "$none"; give "$notes" "$none"; give "$mixer" "$none"; give "$kclips" "$metav"; }
+keys_bar() { give "$kdes" "$altf1"; give "$knext" "$metatab"; give "$kback" "$metaback"; give "$ours" "$meta, $space"; give "$next" "$alttab"; give "$back" "$altback"; give "$kclips" "$none"; give "$clips" "$metav"; give "$notes" "$metan"; give "$mixer" "$metactrlv"; }
+case "$want" in
+keys) keys_bar ;;
+off)
+    if [ -z "$(panels)" ]; then
+        plasma 'loadTemplate("org.kde.plasma.desktop.defaultPanel")' > /dev/null
+        id=$(panels | cut -d, -f1)
+        # Without a panel in its place the bar stays
+        [ -n "$id" ] || { echo "KDE did not make a panel, so the bar stays on" >&2; exit 1; }
+        plasma "panelById($id).widgets().filter(w => w.type === 'org.kde.plasma.icontasks').forEach(w => { w.currentConfigGroup = ['General']; w.writeConfig('launchers', ['applications:smoothbar-swap.desktop', 'preferred://filemanager', 'preferred://browser']); })" > /dev/null
+        mkdir -p "${f%/*}"
+        echo "$id" > "$f"
+    fi
+    keys_kde
+    # Last: this also ends the script when the bar itself has started it
+    systemctl --user disable --now smoothbar.service ;;
+on)
+    if [ -s "$f" ]; then plasma "var p = panelById($(cat "$f")); if (p && p.remove) p.remove();" > /dev/null; rm "$f"; fi
+    keys_bar
+    systemctl --user enable --now smoothbar.service
+    # KDE keeps receiving the notifications until its desktop starts again
+    sleep 3
+    gdbus call --session -d org.freedesktop.Notifications -o /org/freedesktop/Notifications -m org.freedesktop.Notifications.GetServerInformation 2> /dev/null | grep -q quickshell || systemctl --user restart plasma-plasmashell.service ;;
+*) echo "Use: smoothbar-swap on | off | toggle" >&2; exit 2 ;;
+esac

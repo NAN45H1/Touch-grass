@@ -1,0 +1,13 @@
+#!/bin/sh
+# keys on: Win+Shift+S, A and D open the snapshot tool.  off: gives them back (Win+Shift+A was KDE's "previous activity").
+accel() { gdbus call --session -d org.kde.kglobalaccel -o /kglobalaccel -m "org.kde.KGlobalAccel.$@" > /dev/null; }
+give() { accel doRegister "$1"; accel setShortcutKeys "$1" "[([$(($2)), 0, 0, 0],)]" 6; }
+shot="['snapshot.desktop', '_launch', 'Snapshot', 'Snapshot']"
+lens="['snapshot.desktop', 'lens', 'Snapshot', 'Search a part of the screen with Google Lens']"
+ocr="['snapshot.desktop', 'ocr', 'Snapshot', 'Copy the text in a part of the screen']"
+kde="['plasmashell', 'previous activity', 'plasmashell', 'Walk through activities (Reverse)']"
+case "$1" in
+on) give "$kde" 0; give "$shot" 0x12000053; give "$lens" 0x12000041; give "$ocr" 0x12000044 ;;
+off) for k in "$shot" "$lens" "$ocr"; do give "$k" 0; done; give "$kde" 0x12000041 ;;
+*) echo "Use: keys on | off" >&2; exit 2 ;;
+esac

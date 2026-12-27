@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Smooth taskbar on or off
+Comment=Switches between the Smooth taskbar and KDE's own panel
+Exec=sh -c "exec \"$HOME/.local/bin/smoothbar-swap\" toggle"
+Icon=preferences-desktop-taskbar
+Categories=Settings;
+Keywords=taskbar;panel;smooth;
+StartupNotify=false

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Smoothbar Next Window
+Exec=/usr/bin/qs -c smoothbar ipc call smoothbar turn false
+Icon=preferences-system-windows
+NoDisplay=true
+StartupNotify=false
+X-KDE-GlobalAccel-CommandShortcut=true
+X-KDE-Wayland-Interfaces=zkde_screencast_unstable_v1,org_kde_plasma_window_management

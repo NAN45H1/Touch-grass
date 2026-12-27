@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Category": "Appearance",
+        "Description": "Windows shrink a little, drop and fade when they are minimized",
+        "EnabledByDefault": false,
+        "Icon": "preferences-system-windows-effect-fade",
+        "Id": "softwindows",
+        "License": "GPL",
+        "Name": "Soft Minimize"
+    },
+    "X-KDE-Ordering": 60,
+    "X-KWin-Exclusive-Category": "minimize",
+    "X-Plasma-API": "javascript"
+}

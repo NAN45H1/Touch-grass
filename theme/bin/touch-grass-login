@@ -1,0 +1,15 @@
+#!/bin/bash
+# sudo touch-grass-login on|off: the touch grass login screen, or Kubuntu's own. Works from a text console.
+to=/usr/share/sddm/themes/touchgrass conf=/etc/sddm.conf.d/90-touch-grass.conf
+from=$(dirname "$(dirname "$(readlink -f "$0")")")/share/touch-grass/login/touchgrass
+[ "$1" = on ] || [ "$1" = off ] || { echo "usage: sudo touch-grass-login on|off"; exit 1; }
+[ "$(id -u)" = 0 ] || { echo "Run it with sudo"; exit 1; }
+set -e
+rm -f "$conf"
+if [ "$1" = on ]; then
+    install -d -m 755 "$to"; install -m 644 "$from"/* "$to"/
+    printf '[Theme]\nCurrent=touchgrass\n' > "$conf"; chmod 644 "$conf"
+    echo "Done. You will see it after the next restart or log out."
+else
+    rm -rf "$to"; echo "Kubuntu's own login screen is back."
+fi

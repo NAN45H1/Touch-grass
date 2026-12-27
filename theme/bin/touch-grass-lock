@@ -1,0 +1,17 @@
+#!/bin/bash
+# touch-grass-lock on|off: the touch grass lock screen, or KDE's own. Works from a text console.
+d=$HOME/.config/systemd/user/plasma-kwin_wayland.service.d f=$HOME/.local/share/plasma/shells/touchgrass
+case $1 in
+on)  [ -d "$f.off" ] && mv "$f.off" "$f"
+     [ -f "$f/contents/lockscreen/LockScreen.qml" ] || { echo "missing $f"; exit 1; }
+     # only KWin, which starts the locker, gets this; the desktop itself keeps KDE's shell
+     mkdir -p "$d"; printf '[Service]\nEnvironment=PLASMA_DEFAULT_SHELL=touchgrass\n' > "$d/touch-grass-lock.conf"
+     echo "On from the next login." ;;
+off) rm -f "$d/touch-grass-lock.conf"; [ -d "$f" ] && mv "$f" "$f.off"   # without its files the locker takes KDE's own at once
+     echo "KDE's own lock screen is back."
+     for s in $(loginctl --no-legend list-sessions | awk -v u="$USER" '$3==u{print $1}'); do
+         [ "$(loginctl show-session "$s" -p LockedHint --value)" = yes ] && echo "Still locked now? Open it with: loginctl unlock-session $s"
+     done ;;
+*)   echo "usage: touch-grass-lock on|off"; exit 1 ;;
+esac
+systemctl --user daemon-reload

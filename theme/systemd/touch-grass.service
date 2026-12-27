@@ -1,0 +1,11 @@
+[Unit]
+Description=Touch grass: apply day or night
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/touch-grass tick
+
+[Install]
+WantedBy=graphical-session.target

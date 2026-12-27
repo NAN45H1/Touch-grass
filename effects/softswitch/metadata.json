@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Category": "Appearance",
+        "Description": "A window that was hidden behind another one fades in when it is switched to",
+        "EnabledByDefault": false,
+        "Icon": "preferences-system-windows-effect-fade",
+        "Id": "softswitch",
+        "License": "GPL",
+        "Name": "Soft Switch"
+    },
+    "X-KDE-Ordering": 61,
+    "X-Plasma-API": "javascript"
+}

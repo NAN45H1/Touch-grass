@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Snapshot
+Comment=Pick a part of the screen or a window
+Exec=@HERE@/snapshot
+Icon=spectacle
+Categories=Utility;
+StartupNotify=false
+Actions=lens;ocr;
+
+[Desktop Action lens]
+Name=Search a part of the screen with Google Lens
+Exec=@HERE@/snapshot lens
+
+[Desktop Action ocr]
+Name=Copy the text in a part of the screen
+Exec=@HERE@/snapshot ocr

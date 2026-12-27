@@ -1,0 +1,5 @@
+{
+    "KPackageStructure": "Plasma/Shell",
+    "KPlugin": { "Id": "touchgrass", "Name": "Touch grass lock screen", "License": "GPL-2.0-or-later" },
+    "X-Plasma-APIVersion": "2"
+}

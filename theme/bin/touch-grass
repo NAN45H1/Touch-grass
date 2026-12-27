@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""touch-grass auto [NIGHT_START NIGHT_END] | day | night | status | off
+
+day and night last until the next change of day or night, then auto takes over.
+off puts back the colours, Plasma style and lock picture from before.
+The bar, widgets and island watch ~/.config/touch-grass.json and read "active"."""
+import datetime as dt, json, os, re, shutil, subprocess, sys, tempfile, time
+
+HOME = os.path.expanduser('~')
+CONF = os.environ.get('XDG_CONFIG_HOME', HOME + '/.config')
+STATE = CONF + '/touch-grass.json'
+TIMER = CONF + '/systemd/user/touch-grass.timer'
+SHARE = os.environ.get('XDG_DATA_HOME', HOME + '/.local/share') + '/touch-grass/'
+PICS, BEFORE = SHARE + 'pictures/', SHARE + 'before.json'
+LOCK = ['Greeter', 'Wallpaper', 'org.kde.image', 'General']
+LOOKS = {'day': ('TouchGrass', 'grass-lock.png', 0, 0),
+         'night': ('TouchGrassNight', 'grass-lock-night.png', -45, 0)}
+problems = []
+
+def is_night(now, start, end):
+    t = now.strftime('%H:%M')
+    return start <= t < end if start < end else t >= start or t < end
+
+def boundary_between(a, b, start, end):
+    """Did night start or end after a, up to b?"""
+    day = a.date()
+    while day <= b.date():
+        for hm in (start, end):
+            if a < dt.datetime.combine(day, dt.time.fromisoformat(hm)) <= b:
+                return True
+        day += dt.timedelta(days=1)
+    return False
+
+def write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path))
+    with os.fdopen(fd, 'w') as f: f.write(text)
+    os.chmod(tmp, 0o644); os.replace(tmp, path)
+
+def run(*cmd):
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode: problems.append(f'{cmd[0]}: {(r.stderr or r.stdout).strip()[-200:]}')
+    return r.stdout
+
+def kconf(file, groups, key, value=None):
+    g = [x for name in groups for x in ('--group', name)]
+    run('kwriteconfig6', '--file', file, *g, '--key', key, *(['--delete'] if value is None else [value]))
+
+def lock_picture(name):
+    kconf('kscreenlockerrc', LOCK, 'Image', 'file://' + PICS + name)
+
+def grass(contrast, saturation):
+    if not shutil.which('litewallpaper-runtime'): return
+    # right after login the wallpaper may need a moment to start
+    for _ in range(15):
+        try:
+            s = json.loads(subprocess.run(['litewallpaper-runtime', '--status'], capture_output=True, text=True).stdout)
+        except ValueError: s = {}
+        if s.get('state') not in (None, 'not-running'): break
+        time.sleep(2)
+    else:
+        problems.append('Lite Wallpaper is not running, the grass was left as it is'); return
+    settings = s['configuration']['settings']; v = settings['visual']
+    if (v['contrast'], v['saturation']) == (contrast, saturation): return
+    v.update(contrast=contrast, saturation=saturation)
+    with tempfile.NamedTemporaryFile('w', suffix='.json') as f:
+        json.dump(settings, f); f.flush()
+        run('litewallpaper-runtime', '--settings', '--settings-file', f.name)
+
+def current(key, file='kdeglobals', groups=('General',)):
+    return run('kreadconfig6', '--file', file, *[x for g in groups for x in ('--group', g)], '--key', key).strip()
+
+def remember():
+    if not os.path.exists(BEFORE):
+        write(BEFORE, json.dumps({'scheme': current('ColorScheme'), 'accent': current('AccentColor'), 'style': current('name', 'plasmarc', ('Theme',)), 'lock': current('Image', 'kscreenlockerrc', LOCK)}))
+
+def apply(active):
+    scheme, picture, contrast, saturation = LOOKS[active]
+    if current('ColorScheme') != scheme:
+        # an accent left in place would tint the scheme's own colours
+        kconf('kdeglobals', ['General'], 'AccentColor')
+        run('plasma-apply-colorscheme', scheme)
+    if current('name', 'plasmarc', ('Theme',)) != 'default':
+        run('plasma-apply-desktoptheme', 'default')  # the one style that follows the colour scheme
+    lock_picture(picture)
+    grass(contrast, saturation)
+
+def set_timer(start, end):
+    write(TIMER, f'''[Unit]
+Description=Touch grass: change between day and night
+PartOf=graphical-session.target
+
+[Timer]
+OnCalendar=*-*-* {start}:00
+OnCalendar=*-*-* {end}:00
+AccuracySec=1s
+
+[Install]
+WantedBy=graphical-session.target
+''')
+    run('systemctl', '--user', 'daemon-reload')
+    run('systemctl', '--user', 'enable', 'touch-grass.timer', 'touch-grass.service')
+    run('systemctl', '--user', 'restart', 'touch-grass.timer')
+
+def main(args):
+    try:
+        with open(STATE) as f: s = json.load(f)
+        changed = dt.datetime.fromtimestamp(os.path.getmtime(STATE))
+    except (OSError, ValueError): s, changed = {}, None
+    start, end, mode = s.get('nightStart', '21:00'), s.get('nightEnd', '07:00'), s.get('mode', 'auto')
+    verb, now = (args or ['status'])[0], dt.datetime.now()
+    if verb == 'status': print(json.dumps(s) if s else 'off'); return
+    if verb == 'off':
+        run('systemctl', '--user', 'disable', '--now', 'touch-grass.timer')
+        run('systemctl', '--user', 'disable', 'touch-grass.service')
+        try:
+            with open(BEFORE) as f: b = json.load(f)
+        except (OSError, ValueError): b = {}
+        kconf('kdeglobals', ['General'], 'AccentColor', b.get('accent') or None)
+        run('plasma-apply-colorscheme', b.get('scheme') or 'BreezeLight')
+        run('plasma-apply-desktoptheme', b.get('style') or 'default')
+        kconf('kscreenlockerrc', LOCK, 'Image', b.get('lock') or None); grass(0, 0)
+        if os.path.exists(BEFORE): os.remove(BEFORE)
+        if os.path.exists(STATE): os.remove(STATE)
+        return
+    if verb == 'tick':  # the timer, and each login
+        if changed and boundary_between(changed, now, start, end): mode = 'auto'
+    elif verb in ('auto', 'day', 'night') and len(args) in ((1, 3) if verb == 'auto' else (1,)):
+        mode = verb
+        if len(args) == 3:
+            if not all(re.fullmatch(r'([01]\d|2[0-3]):[0-5]\d', t) for t in args[1:]) or args[1] == args[2]:
+                sys.exit('Give two different times like 21:00 07:00')
+            start, end = args[1:]
+    else: sys.exit(__doc__)
+    active = mode if mode != 'auto' else 'night' if is_night(now, start, end) else 'day'
+    new = {'mode': mode, 'nightStart': start, 'nightEnd': end, 'active': active}
+    remember()
+    # the file's age tells when the mode was chosen, so an unchanged tick leaves it alone
+    if new != s or verb != 'tick': write(STATE, json.dumps(new) + '\n')
+    if verb != 'tick' and (not os.path.exists(TIMER) or len(args) == 3 or not s): set_timer(start, end)
+    apply(active)
+
+def test():
+    d = lambda s: dt.datetime.fromisoformat('2026-12-' + s)
+    n = lambda s: is_night(d(s), '21:00', '07:00')
+    assert n('26 21:00') and n('26 06:59') and not n('26 07:00') and not n('26 20:59')
+    assert is_night(d('26 02:00'), '01:00', '06:00') and not is_night(d('26 23:00'), '01:00', '06:00')
+    b = lambda x, y: boundary_between(d(x), d(y), '21:00', '07:00')
+    assert not b('26 15:00', '26 20:59') and b('26 15:00', '26 21:00') and b('26 22:00', '27 07:00')
+    assert not b('26 22:00', '27 06:00') and b('20 12:00', '26 12:00')
+    print('ok')
+
+if sys.argv[1:] == ['test']: test()
+else:
+    main(sys.argv[1:])
+    if problems: sys.exit('\n'.join(problems))
