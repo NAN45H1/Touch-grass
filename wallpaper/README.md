@@ -15,12 +15,12 @@ The grass is not included: it is from [Living ASCII](https://github.com/yusen-de
 
 `wallpapers set FILE`, `next`, `pause`, `resume`, `dim 45` and the rest work without the window, see `wallpapers help`.
 
+The bar and the island read `~/.config/wallpapers/state.json` for their colours, the widgets `now.ini` next to it, and `touch-grass` dims it at night.
+
 ## Known limits
 
-- Early version, only tried in a test desktop. There it used 9% of one processor core while playing, and none behind a maximized window.
-- With "Pause behind windows" on, the video may stay paused while Win+D shows the desktop.
+- Early version, used on one laptop. In a test desktop it took 9% of one processor core while playing, and none behind a maximized window.
 - Two windows side by side do not count as covering.
 - Every screen gets the same wallpaper.
-- Nothing else in this repository uses it yet: the widgets, the island and the theme's night mode still talk to Lite Wallpaper.
 
 `python3 tests/test.py` checks the command.

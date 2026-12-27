@@ -2,7 +2,6 @@ pragma Singleton
 import QtCore
 import QtQuick
 import Qt.labs.folderlistmodel
-import com.hasib.litewallpaper 1.0
 import org.kde.plasma.plasma5support as P5
 import org.kde.kirigami as Kirigami
 import "lib.js" as Lib
@@ -98,15 +97,23 @@ Item {
         onModelReset: root.read()
         onRowsInserted: root.read()
     }
-    LiteWallBridge { id: wallpaper }
-    // Whether the wallpaper stands still, because windows cover it or the person wants it so
-    function idle(screen) { wallpaper.reloadCount; const w = wallpaper.outputForScreen(screen); return !!w.active && !!(w.paused || w.released); }
-    // How much Lite Wallpaper changes the picture, -1 to 1; the still does not have that in it
-    function filter(screen) { wallpaper.reloadCount; const w = wallpaper.outputForScreen(screen), n = k => (Number(w[k]) || 0) / 100; return { brightness: n("brightness"), contrast: n("contrast"), saturation: n("saturation") }; }
-    // The still picture of a screen's wallpaper; blurring the moving one would cost a lot
-    function still(screen) {
-        wallpaper.reloadCount;
-        const w = wallpaper.outputForScreen(screen), p = !w.active ? "" : w.kind === "video" ? w.poster : w.path;
-        return p ? "file://" + p.split("/").map(encodeURIComponent).join("/") : "";
+    // The wallpaper of this repository notes for each screen what is on it and whether it rests
+    property int told: 0
+    Settings { id: wallpaper; location: walls.folder + "/now.ini" }
+    FolderListModel {
+        id: walls
+        folder: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation) + "/wallpapers"
+        nameFilters: ["now.ini"]
+        function read() { wallpaper.sync(); root.told++; }
+        onDataChanged: read()
+        onModelReset: read()
+        onRowsInserted: read()
     }
+    function wall(screen, key) { told; return String(wallpaper.value(screen + "/" + key) ?? ""); }
+    // Whether the wallpaper stands still, because windows cover it or the person wants it so
+    function idle(screen) { return wall(screen, "rest") === "true"; }
+    // How much the night darkens the picture, -1 to 0; the still does not have that in it
+    function filter(screen) { return { brightness: 0, contrast: -(Number(wall(screen, "dim")) || 0) / 100, saturation: 0 }; }
+    // The still picture of a screen's wallpaper; blurring the moving one would cost a lot
+    function still(screen) { const p = wall(screen, "still"); return p ? "file://" + p.split("/").map(encodeURIComponent).join("/") : ""; }
 }

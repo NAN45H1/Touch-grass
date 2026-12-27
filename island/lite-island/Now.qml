@@ -126,11 +126,11 @@ Singleton {
         }
     }
 
-    // Lite Wallpaper notes what is on each screen, and a still picture of it when it moves
+    // The wallpaper app notes what is on the screens, and a still picture of it when it moves
     property string picture: ""
     property bool frozen: false
     FileView {
-        path: Quickshell.env("XDG_RUNTIME_DIR") + "/lite-wallpaper/wallpaper-state.json"
+        path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/wallpapers/state.json"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
@@ -138,11 +138,12 @@ Singleton {
             try {
                 const all = JSON.parse(text()).outputs, on = all.find(o => o.primary) ?? all[0], file = on?.poster || (on?.kind === "image" ? on.path : "");
                 root.picture = file ? "file://" + file.split("/").map(encodeURIComponent).join("/") : "";
-            } catch (e) { console.warn("wallpaper-state.json:", e.message); }
+            } catch (e) { console.warn("state.json:", e.message); }
         }
     }
     ColorQuantizer { id: walls; source: root.picture; depth: 3; rescaleSize: 32 }
-    function freeze() { frozen = !frozen; run(["litewallpaper-runtime", frozen ? "--pause" : "--resume"]); }
+    readonly property string wallpapers: Quickshell.env("HOME") + "/.local/bin/wallpapers"
+    function freeze() { frozen = !frozen; run([wallpapers, frozen ? "pause" : "resume"]); }
 
     // Music: whoever plays; a paused player stays until another one starts
     property var player: null

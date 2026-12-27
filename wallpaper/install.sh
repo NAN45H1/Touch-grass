@@ -10,7 +10,7 @@ if [ "${1:-}" = remove ]; then
 fi
 for need in qs ffmpeg busctl kdialog python3; do command -v $need >/dev/null || { echo "Missing: $need"; exit 1; }; done
 [ -e /usr/lib/*/qt6/qml/QtMultimedia ] || [ -e /usr/lib/qt6/qml/QtMultimedia ] || { echo "Missing: Qt Multimedia for QML"; exit 1; }
-mkdir -p "$plugin" "$app" "$HOME/.local/bin" "$data/applications"
+mkdir -p "$plugin" "$app" "$HOME/.local/bin" "$data/applications" "$config/wallpapers"
 cp -r plugin/. "$plugin/"
 cp app/*.qml "$app/"
 install -m 755 wallpapers "$HOME/.local/bin/wallpapers"

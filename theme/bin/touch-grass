@@ -4,7 +4,7 @@
 day and night last until the next change of day or night, then auto takes over.
 off puts back the colours, Plasma style and lock picture from before.
 The bar, widgets and island watch ~/.config/touch-grass.json and read "active"."""
-import datetime as dt, json, os, re, shutil, subprocess, sys, tempfile, time
+import datetime as dt, json, os, re, subprocess, sys, tempfile, time
 
 HOME = os.path.expanduser('~')
 CONF = os.environ.get('XDG_CONFIG_HOME', HOME + '/.config')
@@ -50,22 +50,14 @@ def lock_picture(name):
     kconf('kscreenlockerrc', LOCK, 'Image', 'file://' + PICS + name)
 
 def grass(contrast, saturation):
-    if not shutil.which('litewallpaper-runtime'): return
-    # right after login the wallpaper may need a moment to start
+    tool = HOME + '/.local/bin/wallpapers'
+    if not os.path.exists(tool): return
+    # right after login the desktop may need a moment to start
     for _ in range(15):
-        try:
-            s = json.loads(subprocess.run(['litewallpaper-runtime', '--status'], capture_output=True, text=True).stdout)
-        except ValueError: s = {}
-        if s.get('state') not in (None, 'not-running'): break
+        r = subprocess.run([tool, 'dim', str(-contrast)], capture_output=True, text=True)
+        if not r.returncode: return
         time.sleep(2)
-    else:
-        problems.append('Lite Wallpaper is not running, the grass was left as it is'); return
-    settings = s['configuration']['settings']; v = settings['visual']
-    if (v['contrast'], v['saturation']) == (contrast, saturation): return
-    v.update(contrast=contrast, saturation=saturation)
-    with tempfile.NamedTemporaryFile('w', suffix='.json') as f:
-        json.dump(settings, f); f.flush()
-        run('litewallpaper-runtime', '--settings', '--settings-file', f.name)
+    problems.append('wallpapers: ' + r.stderr.strip()[-200:])
 
 def current(key, file='kdeglobals', groups=('General',)):
     return run('kreadconfig6', '--file', file, *[x for g in groups for x in ('--group', g)], '--key', key).strip()

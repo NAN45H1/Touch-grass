@@ -124,7 +124,7 @@ Item {
         Head { text: "Wallpaper" }
         ClippingRectangle { y: 34; width: parent.width; height: parent.height - 84; radius: 14; color: Smooth.card
             Image { anchors.fill: parent; asynchronous: true; source: Smooth.picture; sourceSize.width: 800; fillMode: Image.PreserveAspectCrop } }
-        Button { anchors { bottom: parent.bottom; left: parent.left; right: parent.right } name: "Change it in Lite Wallpaper"; onClicked: { root.pop.close(); Smooth.run(["litewallpaper"]); } } } }
+        Button { anchors { bottom: parent.bottom; left: parent.left; right: parent.right } name: "Change it in Wallpapers"; onClicked: { root.pop.close(); Smooth.run([Smooth.home + "/.local/bin/wallpapers"]); } } } }
     Component { id: ai; Item {
         Head { text: "AI limits"; side: "" }
         Label { x: 74; y: 2; text: Smooth.cfg.aiUsed ? "what is used" : "what is left"; font.pixelSize: 12; color: Smooth.dim }

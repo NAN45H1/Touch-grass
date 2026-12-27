@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import QtCore
 import QtQuick
 import QtQuick.Window
 import QtMultimedia
@@ -44,6 +45,18 @@ WallpaperItem {
 
     // Night: a dark layer is the same as less contrast, and costs nothing
     Rectangle { anchors.fill: parent; color: "black"; opacity: root.cfg.Dim / 100; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 600 } } }
+
+    // The widgets read this: their glass is made from the still, and they rest together with the wallpaper
+    readonly property string report: [Screen.name, rest, cfg.Picture, cfg.Dim].join("\n")
+    onReportChanged: Qt.callLater(tell)
+    function tell() {
+        if (!Screen.name) return;
+        note.setValue(Screen.name + "/rest", rest);
+        note.setValue(Screen.name + "/still", cfg.Picture);
+        note.setValue(Screen.name + "/dim", cfg.Dim);
+        note.sync();
+    }
+    Settings { id: note; location: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation) + "/wallpapers/now.ini" }
 
     BatteryControlModel { id: power }
     DBus.SignalWatcher {

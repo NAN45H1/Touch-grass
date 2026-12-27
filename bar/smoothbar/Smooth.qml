@@ -184,10 +184,10 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: if (text) root.picture = root.link(text) }
     }
     function link(file) { return "file://" + file.split("/").map(encodeURIComponent).join("/"); }
-    // Lite Wallpaper notes what is on each screen, and a still picture of it when it moves
+    // The wallpaper app notes what is on each screen, and a still picture of it when it moves
     property string picture: ""
     FileView {
-        path: (Quickshell.env("XDG_CONFIG_HOME") || root.home + "/.config") + "/lite-wallpaper/last-state.json"
+        path: (Quickshell.env("XDG_CONFIG_HOME") || root.home + "/.config") + "/wallpapers/state.json"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
@@ -196,7 +196,7 @@ Singleton {
             try {
                 const all = JSON.parse(text()).outputs, on = all.find(o => o.primary) ?? all[0], file = on?.poster || (on?.kind === "image" ? on.path : "");
                 root.picture = file ? root.link(file) : "";
-            } catch (e) { console.warn("last-state.json:", e.message); }
+            } catch (e) { console.warn("state.json:", e.message); }
         }
         onLoadFailed: plasma.meant = true
     }

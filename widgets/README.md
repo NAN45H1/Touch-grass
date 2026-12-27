@@ -1,6 +1,6 @@
 # Lite widgets for KDE Plasma 6
 
-Desktop widgets in the look of Lite Wallpaper's Windows widgets, written from scratch as Plasma widgets. Needs Lite Wallpaper's QML plugin, which knows the wallpaper to blur.
+Desktop widgets in the look of Lite Wallpaper's Windows widgets, written from scratch as Plasma widgets. The [wallpaper](../wallpaper) of this repository tells them what to blur and when to rest; without it they have no blur.
 
 - `./install.sh` copies them to `~/.local/share/plasma/plasmoids`, `./install.sh remove` takes them out. Add them with Plasma's *Add or Manage Widgets*. After an update, log out and back in.
 - `litewidgets/` holds all the code; `main.qml` picks the widget by its id. The other folders only have a `metadata.json`, written by `make-metadata.py`.

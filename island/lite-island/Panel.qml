@@ -105,11 +105,11 @@ Item {
                 Word { anchors.horizontalCenter: parent.horizontalCenter; y: 32; text: parent.name; font.pixelSize: 12 } }
             function go(command) { root.isle.close(); Now.run(command); }
             Act { name: Now.frozen ? "Move" : "Freeze"; icon: Now.frozen ? "media-playback-start-symbolic" : "media-playback-pause-symbolic"; onClicked: Now.freeze() }
-            Act { name: "Next picture"; icon: "media-skip-forward-symbolic"; onClicked: Now.run(["litewallpaper-runtime", "--next"]) }
+            Act { name: "Next picture"; icon: "media-skip-forward-symbolic"; onClicked: Now.run([Now.wallpapers, "next"]) }
             Act { name: "Lock"; icon: "lock-symbolic"; onClicked: parent.go(["loginctl", "lock-session"]) }
             // Both freeze the screen, so the island closes first
             Act { name: "Screenshot"; icon: "camera-photo-symbolic"; onClicked: parent.go(["sh", "-c", "sleep 0.4; s=$HOME/.config/quickshell/snapshot/snapshot; [ -x $s ] && exec $s; exec spectacle -r"]) }
-            Act { name: "Wallpaper"; icon: "image-x-generic-symbolic"; onClicked: parent.go(["litewallpaper"]) }
+            Act { name: "Wallpaper"; icon: "image-x-generic-symbolic"; onClicked: parent.go([Now.wallpapers]) }
         }
         Row {
             visible: Now.switches
