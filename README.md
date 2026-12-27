@@ -2,7 +2,7 @@
 
 A KDE Plasma 6 desktop: a floating taskbar, a dynamic island, desktop widgets, soft window animations and a green theme with a day and a night. Take all of it, or only the parts you like.
 
-![The bar with Home open](pictures/bar-home.jpg)
+![The whole desktop: island, widgets, bar and grass](pictures/desktop.jpg)
 
 | Folder | What it is | Needs |
 | --- | --- | --- |
@@ -38,6 +38,7 @@ Nothing of this needs sudo, except the login screen. Everything goes into your o
 ## The bar
 
 ![The bar in the touch grass theme](pictures/bar.jpg)
+![The bar with Home open, and the island](pictures/bar-home.jpg)
 
 It starts with Smooth's own look and order. Right-click it for the settings: theme, islands, size, position, hiding. Everything is kept in `~/.config/smoothbar.json`.
 
@@ -72,6 +73,19 @@ Both have their own settings, see [island](island/README.md) and [widgets](widge
 
 If the lock or login screen fails to load, KDE's own one comes instead.
 
+## What it uses
+
+Measured on the laptop above (Intel i5-1135G7, 8 threads, 20 GB of memory). 100% would be one thread fully busy.
+
+| Part | Processor | Memory |
+| --- | --- | --- |
+| Bar | 0.3 to 1.4% | 99 MB |
+| Island | 0.4% | 61 MB |
+| Widgets and wallpaper, resting behind a maximized window | 0.3% | 247 MB, with KDE's own desktop |
+| Widgets and wallpaper, grass moving | about 9% | not measured |
+
+Widgets and wallpaper run inside KDE's desktop program (plasmashell), so their share of its memory can't be told apart. No music was playing in the first three rows. What KDE's window manager and the graphics chip do is not counted.
+
 ## What goes online
 
 Only what you switch on: weather asks Open-Meteo, lyrics ask LRCLIB, the GitHub island reads a public profile, calendars and AI limits read the addresses you add. Google Lens in the screenshot tool uploads that picture to the public host uguu.se. Song covers come from where your player keeps them.
@@ -83,5 +97,3 @@ Only what you switch on: weather asks Open-Meteo, lyrics ask LRCLIB, the GitHub 
 - **effects**, and the lock screen in **theme**: GPL-2.0-or-later. The login screen: LGPL-2.0-or-later.
 - **The grass picture**: MIT, by Yusen, see `theme/grass/LICENSE.txt`.
 - Everything else: MIT, see `LICENSE`. The island and widgets were written from scratch after the looks of [Lite Wallpaper](https://github.com/HM-dev3/lite-wallpaper).
-
-Written with the help of Claude.
